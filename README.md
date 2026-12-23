@@ -8,7 +8,7 @@ A simple workout log that runs on your phone. It tracks exercises, sets, reps an
 - History with a calendar
 - Progress: a body map that shows which muscles your routine is missing (with exercises to add in one tap), plus strength charts per lift
 - Green or pink theme, lbs or kg
-- Works offline; workouts are saved on the device. Back up to a file from Settings.
+- Works offline; workouts are saved on the device. Back up to a file from Settings. After every 5 workouts or a week, a backup screen pops up once (you can tap Not now).
 - Works on iPhone, Android, iPad and desktop (Chrome, Edge, Safari, Firefox), upright or sideways. On desktop you get a sidebar and wider two-column pages.
 
 ## Put it on your iPhone
