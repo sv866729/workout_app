@@ -238,7 +238,7 @@ function viewHome() {
   </div>
   <button class="btn primary block big" style="margin-top:18px" data-act="startEmpty">${svg(ICON.plus, 2.5)}Start empty workout</button>
   <div class="section"><h2>My routines</h2><button class="link" data-act="newTemplate">+ New</button></div>
-  <div class="stack">
+  <div class="stack tpls">
     ${S.templates.length ? S.templates.map((t) => `
       <div class="card tpl" style="padding:0">
         <button class="tpl" data-act="templateMenu" data-id="${t.id}" aria-label="Options for ${esc(t.name)}">
@@ -326,7 +326,7 @@ function viewHistory() {
   }
   return `
   <h1 class="title">History</h1>
-  <div class="card" style="margin-top:16px">
+  <div class="split"><div><div class="card" style="margin-top:16px">
     <div class="row" style="margin-bottom:10px">
       <button class="iconbtn" data-act="month" data-d="-1" aria-label="Previous month">${svg(ICON.left, 2.5)}</button>
       <div style="text-align:center"><div style="font-weight:700">${m.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
@@ -334,11 +334,11 @@ function viewHistory() {
       <button class="iconbtn" data-act="month" data-d="1" aria-label="Next month">${svg(ICON.right, 2.5)}</button>
     </div>
     <div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => `<div class="dow">${x}</div>`).join('')}${cells}</div>
-  </div>
+  </div></div><div>
   ${groups.length ? groups.map((g) => `
     <div class="label">${esc(g.key)}</div>
     <div class="stack" style="gap:8px">${g.items.map(workoutCard).join('')}</div>`).join('')
-    : `<div class="empty">Your finished workouts will show up here.</div>`}`;
+    : `<div class="empty">Your finished workouts will show up here.</div>`}</div></div>`;
 }
 function workoutCard(w) {
   const pr = (w.prs || []).length;
@@ -377,15 +377,15 @@ function viewBodyMap() {
   const missing = Object.keys(MUSCLE_NAMES).filter((k) => counts[k] === 0);
   const desc = Object.keys(MUSCLE_NAMES).map((k) => `${MUSCLE_NAMES[k]}: ${counts[k]} sets`).join(', ');
   const suggestions = (k) => S.exercises.filter((e) => e.muscles[0] === k).slice(0, 2).concat(S.exercises.filter((e) => e.muscles[0] !== k && e.muscles.includes(k))).slice(0, 2);
-  return `
-  <div class="card" style="margin-top:12px;padding:14px 16px 12px">
+  return `<div class="split">
+  <div><div class="card" style="margin-top:12px;padding:14px 16px 12px">
     <div class="row"><b style="font-size:15px">Muscles worked</b><span class="small muted">Last 2 weeks · ${n} workout${n === 1 ? '' : 's'}</span></div>
     <div class="figs" role="img" aria-label="Body map. ${esc(desc)}">${figure(FIG_FRONT, levels, 'mf', 'Front')}${figure(FIG_BACK, levels, 'mb', 'Back')}</div>
     <div class="legend">
       <span><svg width="12" height="12" aria-hidden="true"><defs><pattern id="lm" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(45)"><rect width="3" height="3" fill="#4A2A12"/><rect width="1.5" height="3" fill="#FB923C"/></pattern></defs><rect width="12" height="12" rx="3" fill="url(#lm)"/></svg>Missed</span>
       <span><i class="sw" style="opacity:.3"></i>Light</span><span><i class="sw" style="opacity:.6"></i>Some</span><span><i class="sw"></i>A lot</span>
     </div>
-  </div>
+  </div></div><div>
   ${n === 0 ? `<div class="empty">Finish a workout and your body map fills in here. Striped areas are muscles you haven't trained in the last 2 weeks.</div>` : `
   <div class="section" style="margin-top:20px"><h2 style="font-size:17px">Missing from your routine</h2><span class="small" style="color:var(--warn)">${missing.length} area${missing.length === 1 ? '' : 's'}</span></div>
   <div class="stack" style="gap:8px">
@@ -394,7 +394,7 @@ function viewBodyMap() {
         <div class="row"><b style="font-size:15px">${MUSCLE_NAMES[k]}</b><span class="small" style="color:var(--warn)">0 sets in 2 weeks</span></div>
         <div class="chips">${suggestions(k).map((e) => `<button class="chip" data-act="suggest" data-id="${e.id}"><b>+</b>${esc(e.name)}</button>`).join('')}</div>
       </div>`).join('') : `<div class="card empty" style="padding:20px">You trained every muscle group in the last 2 weeks. Nice work.</div>`}
-  </div>`}`;
+  </div>`}</div></div>`;
 }
 
 function viewLifts() {
@@ -422,7 +422,7 @@ function viewLifts() {
     <select class="select" data-in="liftEx" aria-label="Exercise">${used.map((id) => `<option value="${id}" ${id === exId ? 'selected' : ''}>${esc(exById(id).name)}</option>`).join('')}</select>
     <div class="seg light">${['1M', '3M', '1Y', 'All'].map((r) => `<button data-act="range" data-r="${r}" aria-pressed="${r === ui.liftRange}">${r}</button>`).join('')}</div>
   </div>
-  <div class="card" style="margin-top:12px;padding:14px 16px 12px">
+  <div class="split lifts"><div><div class="card" style="margin-top:12px;padding:14px 16px 12px">
     <div class="small muted">${bw ? 'Most reps in one set' : 'Estimated 1-rep max'}</div>
     ${latest === null ? `<div class="empty">No ${esc(exById(exId).name)} sets in this time range.</div>` : `
     <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:4px">
@@ -430,13 +430,13 @@ function viewLifts() {
       ${delta ? `<span class="up">${delta > 0 ? '▲' : '▼'} ${fmt(Math.abs(delta))} ${u} since ${since1}</span>` : ''}
     </div>
     ${chartSvg(pts)}`}
-  </div>
+  </div></div>
   <div class="grid2" style="margin-top:12px">
     <div class="stat"><span>${bw ? 'Total reps' : 'Heaviest weight'}</span><b class="num" style="font-size:20px">${bw ? allSetsEx.reduce((n, z) => n + z.r, 0) : fmt(heaviest) + ' ' + unit()}</b></div>
     <div class="stat"><span>Best set</span><b class="num" style="font-size:20px">${best.w ? fmt(best.w) + ' × ' : ''}${best.r}${best.w ? '' : ' reps'}</b></div>
     <div class="stat"><span>Best session volume</span><b class="num" style="font-size:20px">${fmt(bestVol)} ${unit()}</b></div>
     <div class="stat"><span>Times trained</span><b class="num" style="font-size:20px">${all.length}</b></div>
-  </div>`;
+  </div></div>`;
 }
 function chartSvg(pts) {
   const W = 320, H = 160, L = 34, R = 10, T = 12, B = 22;
@@ -492,13 +492,33 @@ function viewSettings() {
   <div class="card list">
     <button class="lrow" data-act="manageExercises"><span style="font-weight:600">My custom exercises</span><span class="muted" style="display:flex;align-items:center;gap:4px">${custom}<span style="width:16px;height:16px;display:inline-flex">${svg(ICON.right, 2.5)}</span></span></button>
   </div>
+  ${installHtml()}
   <div class="label">Your data</div>
   <div class="card list">
     <button class="lrow" data-act="backup" style="font-weight:600">Back up workouts to a file</button>
     <label class="lrow" style="font-weight:600;cursor:pointer">Restore from a backup<input type="file" accept="application/json,.json" data-in="restore" hidden></label>
     <button class="lrow danger" data-act="wipe" style="font-weight:600">Delete all workouts</button>
   </div>
-  <p class="small muted" style="padding:12px 4px 0;line-height:1.5">Your workouts are saved only on this phone. Back them up now and then so you don't lose them. ${S.workouts.length} workout${S.workouts.length === 1 ? '' : 's'} saved.</p>`;
+  <p class="small muted" style="padding:12px 4px 0;line-height:1.5">Your workouts are saved only on this device, in this browser. Back them up now and then so you don't lose them. ${S.workouts.length} workout${S.workouts.length === 1 ? '' : 's'} saved.</p>`;
+}
+
+/* ---------- install ---------- */
+let installEvent = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; if (ui.tab === 'settings') render(); });
+window.addEventListener('appinstalled', () => { installEvent = null; toast('App installed'); if (ui.tab === 'settings') render(); });
+function installHtml() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone) return '';
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const mac = /Macintosh/.test(ua) && !ios;
+  const safari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Firefox/.test(ua);
+  let body;
+  if (installEvent) body = `<button class="lrow" data-act="install" style="font-weight:600;color:var(--accent)">Install this app on this device</button>`;
+  else if (ios) body = `<div class="lrow small muted" style="line-height:1.5"><span>Tap <b style="color:var(--text)">Share</b> → <b style="color:var(--text)">Add to Home Screen</b> to get an app icon.${safari ? '' : ' Use Safari if you don’t see that option.'}</span></div>`;
+  else if (mac && safari) body = `<div class="lrow small muted" style="line-height:1.5"><span>In Safari's menu bar, choose <b style="color:var(--text)">File → Add to Dock</b> to use it like an app.</span></div>`;
+  else body = `<div class="lrow small muted" style="line-height:1.5"><span>To use it like an app, open this page in Chrome or Edge and choose <b style="color:var(--text)">Install</b> in the address bar. Or just bookmark it.</span></div>`;
+  return `<div class="label">Get the app</div><div class="card list">${body}</div>`;
 }
 
 /* ---------- overlays ---------- */
@@ -778,6 +798,7 @@ const H = {
     ]);
   },
 
+  install: async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice.catch(() => {}); installEvent = null; render(); },
   theme: (el) => { S.settings.theme = el.dataset.v; save(); render(); },
   unit: (el) => {
     if (S.settings.unit === el.dataset.v) return;
