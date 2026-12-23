@@ -505,7 +505,7 @@ function viewSettings() {
 }
 
 /* ---------- backup prompt ---------- */
-// Due after 5 workouts or 7 days (with at least one new workout) since the last backup or the last time we asked.
+// Due once a month: 30 days (with at least one new workout) since the last backup or the last time we asked.
 function backupMarker() {
   const t = [S.backup.last, S.backup.prompted].filter(Boolean).map((d) => new Date(d).getTime());
   return t.length ? Math.max(...t) : null;
@@ -516,7 +516,7 @@ function backupInfo() {
   const start = m !== null ? m : (since.length ? Math.min(...since.map((w) => new Date(w.date).getTime())) : Date.now());
   const days = Math.floor((Date.now() - start) / DAY);
   const unsaved = S.workouts.filter((w) => !S.backup.last || new Date(w.date) > new Date(S.backup.last)).length;
-  return { count: since.length, days, unsaved, due: since.length >= 5 || (since.length >= 1 && days >= 7) };
+  return { count: since.length, days, unsaved, due: since.length >= 1 && days >= 30 };
 }
 function maybePromptBackup() {
   if (S.active || ui.overlay || !backupInfo().due) return;
@@ -527,12 +527,12 @@ function backupSheet(o) {
   const info = backupInfo();
   const last = S.backup.last ? Math.max(0, Math.floor((Date.now() - new Date(S.backup.last).getTime()) / DAY)) : null;
   if (o.saved) {
-    const next = new Date(Date.now() + 7 * DAY).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const next = new Date(Date.now() + 30 * DAY).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     return `<div class="scrim"><div class="sheet page" role="dialog" aria-modal="true" aria-label="Backed up">
       <div class="sheet-body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
         <div class="done-hero"><div class="ok" style="width:80px;height:80px;border-radius:40px">${svg(ICON.check, 3).replace('<svg', '<svg width="40" height="40"')}</div>
         <h1 class="title" style="margin-top:12px">Backed up</h1>
-        <p class="muted" style="font-size:16px;line-height:1.5;max-width:320px;margin:4px 0 0">Your workouts are saved to a file. Next backup: ${next} or after 5 more workouts.</p>
+        <p class="muted" style="font-size:16px;line-height:1.5;max-width:320px;margin:4px 0 0">Your workouts are saved to a file. Next backup: ${next}.</p>
         <button class="btn secondary" style="margin-top:20px" data-act="close">Back to my workouts</button></div>
       </div></div></div>`;
   }

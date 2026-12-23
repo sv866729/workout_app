@@ -1,5 +1,5 @@
 // Offline support: keeps the app's files on the phone so it opens without internet.
-const CACHE = 'workouts-v3';
+const CACHE = 'workouts-v4';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
