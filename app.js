@@ -102,7 +102,8 @@ function defaults() {
       t('Leg Day', ['Squat', 'Romanian Deadlift', 'Leg Press', 'Calf Raise'])
     ],
     workouts: [],
-    active: null
+    active: null,
+    backup: { last: null, prompted: null }
   };
 }
 function load() {
@@ -116,6 +117,7 @@ function load() {
     for (const b of d.exercises) if (!s.exercises.some((e) => e.id === b.id)) s.exercises.push(b);
     s.templates = s.templates || [];
     s.workouts = s.workouts || [];
+    s.backup = Object.assign({ last: null, prompted: null }, s.backup || {});
     return s;
   } catch (e) {
     return defaults();
@@ -495,12 +497,82 @@ function viewSettings() {
   ${installHtml()}
   <div class="label">Your data</div>
   <div class="card list">
-    <button class="lrow" data-act="backup" style="font-weight:600">Back up workouts to a file</button>
+    <button class="lrow" data-act="backup" style="font-weight:600">Back up workouts to a file<span class="small muted" style="font-weight:500">${S.backup.last ? 'Last: ' + dayLabel(S.backup.last) : 'Never backed up'}</span></button>
     <label class="lrow" style="font-weight:600;cursor:pointer">Restore from a backup<input type="file" accept="application/json,.json" data-in="restore" hidden></label>
     <button class="lrow danger" data-act="wipe" style="font-weight:600">Delete all workouts</button>
   </div>
   <p class="small muted" style="padding:12px 4px 0;line-height:1.5">Your workouts are saved only on this device, in this browser. Back them up now and then so you don't lose them. ${S.workouts.length} workout${S.workouts.length === 1 ? '' : 's'} saved.</p>`;
 }
+
+/* ---------- backup prompt ---------- */
+// Due after 5 workouts or 7 days (with at least one new workout) since the last backup or the last time we asked.
+function backupMarker() {
+  const t = [S.backup.last, S.backup.prompted].filter(Boolean).map((d) => new Date(d).getTime());
+  return t.length ? Math.max(...t) : null;
+}
+function backupInfo() {
+  const m = backupMarker();
+  const since = S.workouts.filter((w) => m === null || new Date(w.date).getTime() > m);
+  const start = m !== null ? m : (since.length ? Math.min(...since.map((w) => new Date(w.date).getTime())) : Date.now());
+  const days = Math.floor((Date.now() - start) / DAY);
+  const unsaved = S.workouts.filter((w) => !S.backup.last || new Date(w.date) > new Date(S.backup.last)).length;
+  return { count: since.length, days, unsaved, due: since.length >= 5 || (since.length >= 1 && days >= 7) };
+}
+function maybePromptBackup() {
+  if (S.active || ui.overlay || !backupInfo().due) return;
+  ui.overlay = { type: 'backup' };
+  renderOverlay();
+}
+function backupSheet(o) {
+  const info = backupInfo();
+  const last = S.backup.last ? Math.max(0, Math.floor((Date.now() - new Date(S.backup.last).getTime()) / DAY)) : null;
+  if (o.saved) {
+    const next = new Date(Date.now() + 7 * DAY).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return `<div class="scrim"><div class="sheet page" role="dialog" aria-modal="true" aria-label="Backed up">
+      <div class="sheet-body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+        <div class="done-hero"><div class="ok" style="width:80px;height:80px;border-radius:40px">${svg(ICON.check, 3).replace('<svg', '<svg width="40" height="40"')}</div>
+        <h1 class="title" style="margin-top:12px">Backed up</h1>
+        <p class="muted" style="font-size:16px;line-height:1.5;max-width:320px;margin:4px 0 0">Your workouts are saved to a file. Next backup: ${next} or after 5 more workouts.</p>
+        <button class="btn secondary" style="margin-top:20px" data-act="close">Back to my workouts</button></div>
+      </div></div></div>`;
+  }
+  return `<div class="scrim"><div class="sheet page" role="dialog" aria-modal="true" aria-label="Back up your workouts">
+    <div class="sheet-body" style="display:flex;flex-direction:column;padding-top:40px">
+      <div style="width:72px;height:72px;border-radius:24px;background:var(--accent-badge);color:var(--accent);display:flex;align-items:center;justify-content:center">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M12 8v6M9 11l3 3 3-3"/></svg></div>
+      <div class="eyebrow accent" style="margin-top:22px">Backup time</div>
+      <h1 class="title" style="margin-top:6px">Save a copy of your workouts</h1>
+      <p class="muted" style="font-size:16px;line-height:1.5;margin:12px 0 0">Your workouts only live in this browser. If its data gets cleared, they're gone. A backup file lets you get them back.</p>
+      <div class="grid2" style="margin-top:22px">
+        <div class="stat"><b class="num" style="font-size:26px">${info.unsaved}</b><span>Workout${info.unsaved === 1 ? '' : 's'} not backed up</span></div>
+        <div class="stat"><b class="num" style="font-size:26px">${last === null ? 'Never' : last + ' day' + (last === 1 ? '' : 's')}</b><span>${last === null ? 'Backed up so far' : 'Since your last backup'}</span></div>
+      </div>
+      <div class="card" style="margin-top:16px;display:flex;flex-direction:column;gap:10px">
+        <b style="font-size:14px">How it works</b>
+        ${['Tap Save backup file below.', 'Choose where to keep it: Files, iCloud Drive, Google Drive or your computer.', 'Wiped or new device? Settings → Restore from a backup.']
+          .map((t, i) => `<div style="display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4;color:#D6DAE0"><span style="width:24px;height:24px;flex-shrink:0;border-radius:12px;background:var(--field);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">${i + 1}</span>${t}</div>`).join('')}
+      </div>
+      <div style="flex:1;min-height:16px"></div>
+    </div>
+    <div class="sheet-foot" style="border:0;display:flex;flex-direction:column;align-items:center;gap:4px">
+      <button class="btn primary block" style="height:58px;font-size:18px" data-act="backupNow">${svg('M12 3v12M7 10l5 5 5-5M5 21h14', 2.5).replace('<svg', '<svg width="22" height="22"')}Save backup file</button>
+      <button class="link" style="color:var(--muted)" data-act="skipBackup">Not now</button>
+    </div></div></div>`;
+}
+async function doBackup() {
+  const data = JSON.stringify(S, null, 1);
+  const name = `workouts-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const file = new File([data], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Workout backup' }); return true; }
+    catch (e) { if (e.name === 'AbortError') return false; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return true;
+}
+function markBackedUp() { S.backup.last = new Date().toISOString(); S.backup.prompted = S.backup.last; save(); }
 
 /* ---------- install ---------- */
 let installEvent = null;
@@ -535,6 +607,7 @@ function overlayHtml() {
   if (o.type === 'complete') return completeSheet(o);
   if (o.type === 'workout') return workoutSheet(o);
   if (o.type === 'custom') return customSheet();
+  if (o.type === 'backup') return backupSheet(o);
   return '';
 }
 function addList(o) {
@@ -663,7 +736,7 @@ function openAdd(mode, extra) { ui.overlay = Object.assign({ type: 'add', mode, 
 /* ---------- events ---------- */
 const H = {
   tab: (el) => { ui.tab = el.dataset.t; ui.overlay = null; render(); document.getElementById('view').scrollTop = 0; },
-  close: () => { ui.overlay = null; renderOverlay(); },
+  close: () => { const was = ui.overlay && ui.overlay.type; ui.overlay = null; renderOverlay(); if (was === 'complete') maybePromptBackup(); },
   closeScrim: (el, ev) => { if (ev.target === el) H.close(); },
   act: (el) => { const it = ui.overlay.items[+el.dataset.i]; ui.overlay = null; renderOverlay(); it.fn(); },
 
@@ -806,17 +879,9 @@ const H = {
     if (S.workouts.length) toast('Saved weights stay as you typed them');
   },
   defSets: (el) => { S.settings.defaultSets = Math.min(10, Math.max(1, S.settings.defaultSets + (+el.dataset.d))); save(); render(); },
-  backup: async () => {
-    const data = JSON.stringify(S, null, 1);
-    const name = `workouts-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    const file = new File([data], name, { type: 'application/json' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Workout backup' }); return; } catch (e) { if (e.name === 'AbortError') return; }
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  },
+  backup: async () => { if (await doBackup()) { markBackedUp(); toast('Backup saved'); render(); } },
+  backupNow: async () => { if (await doBackup()) { markBackedUp(); ui.overlay = { type: 'backup', saved: true }; render(); } },
+  skipBackup: () => { S.backup.prompted = new Date().toISOString(); save(); ui.overlay = null; render(); },
   wipe: () => {
     if (!S.workouts.length && !S.active) { toast('There are no workouts to delete'); return; }
     if (!confirm('Delete ALL your workouts? This can\'t be undone. Back up first if you might want them.')) return;
@@ -857,7 +922,7 @@ document.addEventListener('change', (ev) => {
   }
 });
 document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape' && ui.overlay) H.close();
+  if (ev.key === 'Escape' && ui.overlay) (ui.overlay.type === 'backup' && !ui.overlay.saved ? H.skipBackup : H.close)();
   if (ev.key === 'Enter' && ev.target.dataset && (ev.target.dataset.in === 'w' || ev.target.dataset.in === 'r')) ev.target.blur();
 });
 document.addEventListener('pointermove', chartHover);
@@ -882,6 +947,7 @@ function chartHover(ev) {
 
 /* ---------- start ---------- */
 render();
+maybePromptBackup();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
