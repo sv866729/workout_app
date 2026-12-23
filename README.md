@@ -16,3 +16,7 @@ A simple workout log that runs on your phone. It tracks exercises, sets, reps an
 2. Tap **Share** → **Add to Home Screen**.
 
 It's a plain web app (HTML, CSS and JavaScript, no build step), so GitHub Pages can host it as is.
+
+## License
+
+Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You're free to use, copy and change it for personal, hobby, educational and other noncommercial purposes. Commercial use isn't allowed without permission.
