@@ -1,0 +1,72 @@
+{
+  "type": "workout-routines",
+  "v": 1,
+  "routines": [
+    {
+      "name": "Day 1 · Legs",
+      "exercises": [
+        "Treadmill Run",
+        "Hanging Leg Raise",
+        "Squat",
+        "Leg Press",
+        "Bulgarian Split Squat",
+        "Leg Extension",
+        "Hip Abduction",
+        "Calf Raise"
+      ]
+    },
+    {
+      "name": "Day 2 · Push",
+      "exercises": [
+        "Treadmill Run",
+        "Cable Crunch",
+        "Bench Press",
+        "Overhead Press",
+        "Incline Bench Press",
+        "Cable Fly",
+        "Cable Lateral Raise",
+        "Tricep Pushdown"
+      ]
+    },
+    {
+      "name": "Day 3 · Pull",
+      "exercises": [
+        "Treadmill Run",
+        "Russian Twist",
+        "Assisted Pull-up",
+        "Barbell Row",
+        "Lat Pulldown",
+        "Seated Cable Row",
+        "Face Pull",
+        "Barbell Curl"
+      ]
+    },
+    {
+      "name": "Day 4 · Glutes & Hams",
+      "exercises": [
+        "Treadmill Run",
+        "Bicycle Crunch",
+        "Romanian Deadlift",
+        "Hip Thrust",
+        "Lunge",
+        "Leg Curl",
+        "Hip Abduction",
+        "Calf Raise"
+      ]
+    },
+    {
+      "name": "Day 5 · Arms + Ab Combo",
+      "exercises": [
+        "Treadmill Run",
+        "Crunch",
+        "Russian Twist",
+        "Hanging Leg Raise",
+        "Incline Bench Press",
+        "Assisted Chin-up",
+        "Assisted Dip",
+        "Barbell Curl",
+        "Skull Crusher"
+      ]
+    }
+  ]
+}
