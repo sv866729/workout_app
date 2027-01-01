@@ -17,6 +17,27 @@ A simple workout log that runs on your phone. It tracks exercises, sets, reps an
 
 It's a plain web app (HTML, CSS and JavaScript, no build step), so GitHub Pages can host it as is.
 
+## Exercise types
+
+- **Weight & reps**: most lifts. Every exercise starts at 3 sets of 10 reps.
+- **Assisted**: assisted pull-ups, chin-ups and dips. Less assistance counts as better.
+- **Distance & time**: runs, walks, cycling and rowing. Logs distance and time, shows your pace, and tracks your longest distance and fastest pace.
+
+Change how any exercise is tracked from its **⋯** menu during a workout.
+
+## The 4-day gym plan
+
+**Settings → Add the 4-day gym plan** adds four routines. Each one starts with a 1 mile treadmill run, then walking to 20 minutes, then abs, then about 35 minutes of lifting, biggest moves first.
+
+| Day | Abs | Lifts |
+|---|---|---|
+| 1 · Legs | Crunch, Hanging Leg Raise | Squat, Leg Press, Bulgarian Split Squat, Leg Extension, Hip Abduction, Calf Raise |
+| 2 · Chest | Crunch, Cable Crunch | Bench Press, Incline Bench Press, Assisted Dip, Cable Fly, Low-to-High Cable Fly, Push-up |
+| 3 · Arms & Back | Crunch, Russian Twist | Assisted Pull-up, Barbell Row, Lat Pulldown, Seated Cable Row, Barbell Curl, Tricep Pushdown |
+| 4 · Shoulders | Crunch, Bicycle Crunch | Overhead Press, Upright Row, Cable Lateral Raise, Face Pull, Barbell Shrug, Skull Crusher |
+
+**Share my routines** saves your routines to a file, and **Import routines from a file** adds them on another phone.
+
 ## License
 
 Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You're free to use, copy and change it for personal, hobby, educational and other noncommercial purposes. Commercial use isn't allowed without permission.

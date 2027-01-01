@@ -43,6 +43,7 @@ const LIB = [
   ['Incline Dumbbell Press', 'Chest', 'Dumbbell', 'chest shoulders triceps'],
   ['Dumbbell Bench Press', 'Chest', 'Dumbbell', 'chest triceps shoulders'],
   ['Cable Fly', 'Chest', 'Cable', 'chest'],
+  ['Low-to-High Cable Fly', 'Chest', 'Cable', 'chest shoulders'],
   ['Push-up', 'Chest', 'Bodyweight', 'chest triceps shoulders'],
   ['Dip', 'Chest', 'Bodyweight', 'chest triceps'],
   ['Assisted Dip', 'Chest', 'Machine', 'chest triceps', 'assisted'],
@@ -50,9 +51,12 @@ const LIB = [
   ['Dumbbell Shoulder Press', 'Shoulders', 'Dumbbell', 'shoulders triceps'],
   ['Arnold Press', 'Shoulders', 'Dumbbell', 'shoulders'],
   ['Lateral Raise', 'Shoulders', 'Dumbbell', 'shoulders'],
+  ['Upright Row', 'Shoulders', 'Barbell', 'shoulders traps biceps'],
+  ['Cable Lateral Raise', 'Shoulders', 'Cable', 'shoulders'],
   ['Rear Delt Fly', 'Shoulders', 'Dumbbell', 'shoulders traps'],
   ['Face Pull', 'Shoulders', 'Cable', 'shoulders traps'],
   ['Shrug', 'Back', 'Dumbbell', 'traps forearms'],
+  ['Barbell Shrug', 'Shoulders', 'Barbell', 'traps forearms'],
   ['Deadlift', 'Back', 'Barbell', 'hamstrings glutes lowerBack traps forearms'],
   ['Pull-up', 'Back', 'Bodyweight', 'lats biceps'],
   ['Chin-up', 'Back', 'Bodyweight', 'lats biceps'],
@@ -70,6 +74,7 @@ const LIB = [
   ['Lunge', 'Legs', 'Dumbbell', 'quads glutes hamstrings'],
   ['Bulgarian Split Squat', 'Legs', 'Dumbbell', 'quads glutes'],
   ['Leg Extension', 'Legs', 'Machine', 'quads'],
+  ['Hip Abduction', 'Legs', 'Machine', 'glutes'],
   ['Romanian Deadlift', 'Legs', 'Barbell', 'hamstrings glutes lowerBack'],
   ['Leg Curl', 'Legs', 'Machine', 'hamstrings'],
   ['Hip Thrust', 'Legs', 'Barbell', 'glutes hamstrings'],
@@ -88,14 +93,75 @@ const LIB = [
   ['Crunch', 'Core', 'Bodyweight', 'abs'],
   ['Cable Crunch', 'Core', 'Cable', 'abs'],
   ['Russian Twist', 'Core', 'Bodyweight', 'abs'],
+  ['Bicycle Crunch', 'Core', 'Bodyweight', 'abs'],
   ['Ab Wheel Rollout', 'Core', 'Bodyweight', 'abs lowerBack'],
   ['Run', 'Cardio', 'Outdoor', 'quads hamstrings calves glutes', 'cardio'],
   ['Treadmill Run', 'Cardio', 'Treadmill', 'quads hamstrings calves glutes', 'cardio'],
+  ['Treadmill Walk', 'Cardio', 'Treadmill', 'quads calves glutes', 'cardio'],
   ['Walk', 'Cardio', 'Outdoor', 'quads calves glutes', 'cardio'],
   ['Cycling', 'Cardio', 'Bike', 'quads glutes calves', 'cardio'],
   ['Rowing Machine', 'Cardio', 'Machine', 'lats quads hamstrings', 'cardio']
 ];
 const builtins = () => LIB.map(([name, group, equipment, m, kind]) => Object.assign({ id: slug(name), name, group, equipment, muscles: m.split(' '), builtin: true }, kind ? { kind } : {}));
+
+/* ---------- routine packs ---------- */
+// Daily: 1 mile run + walk to 20 min on the treadmill, abs, then ~35 min on one muscle group. 3x10 on every lift.
+const DAILY = ['Treadmill Run', 'Treadmill Walk', 'Crunch'];
+// Each day: ~35 min, 6 lifts. Compound moves that cover the most muscle first, most specific / least important last.
+const GYM_PLAN = {
+  type: 'workout-routines', v: 1, name: '4-day gym plan',
+  routines: [
+    { name: 'Day 1 · Legs', exercises: [...DAILY, 'Hanging Leg Raise', 'Squat', 'Leg Press', 'Bulgarian Split Squat', 'Leg Extension', 'Hip Abduction', 'Calf Raise'] },
+    { name: 'Day 2 · Chest', exercises: [...DAILY, 'Cable Crunch', 'Bench Press', 'Incline Bench Press', 'Assisted Dip', 'Cable Fly', 'Low-to-High Cable Fly', 'Push-up'] },
+    { name: 'Day 3 · Arms & Back', exercises: [...DAILY, 'Russian Twist', 'Assisted Pull-up', 'Barbell Row', 'Lat Pulldown', 'Seated Cable Row', 'Barbell Curl', 'Tricep Pushdown'] },
+    { name: 'Day 4 · Shoulders', exercises: [...DAILY, 'Bicycle Crunch', 'Overhead Press', 'Upright Row', 'Cable Lateral Raise', 'Face Pull', 'Barbell Shrug', 'Skull Crusher'] }
+  ]
+};
+function exportRoutines() {
+  const used = new Set(S.templates.flatMap((t) => t.exercises));
+  return {
+    type: 'workout-routines', v: 1,
+    routines: S.templates.map((t) => ({ name: t.name, exercises: t.exercises.map((id) => exById(id).name) })),
+    custom: S.exercises.filter((e) => !e.builtin && used.has(e.id)).map(({ name, group, muscles, kind }) => ({ name, group, muscles, kind: kind || 'weight' }))
+  };
+}
+// Adds routines from a pack. Exercises match by name; unknown ones are created from the pack's custom list.
+function importRoutines(pack) {
+  if (!pack || pack.type !== 'workout-routines' || !Array.isArray(pack.routines)) throw new Error('bad');
+  const defs = Object.fromEntries((pack.custom || []).map((c) => [String(c.name).toLowerCase(), c]));
+  const idFor = (name) => {
+    name = String(name).trim();
+    const hit = S.exercises.find((e) => e.name.toLowerCase() === name.toLowerCase());
+    if (hit) return hit.id;
+    const c = defs[name.toLowerCase()] || {};
+    const group = GROUPS.includes(c.group) ? c.group : 'Core';
+    const kind = ['weight', 'assisted', 'cardio'].includes(c.kind) ? c.kind : 'weight';
+    const muscles = Array.isArray(c.muscles) ? c.muscles.filter((m) => m in MUSCLE_NAMES) : [];
+    const e = { id: 'c-' + uid(), name: name.slice(0, 60), group, equipment: 'Custom', muscles: muscles.length ? muscles : [GROUP_MUSCLE[group]], builtin: false, kind };
+    S.exercises.push(e);
+    return e.id;
+  };
+  let added = 0, updated = 0;
+  for (const rt of pack.routines) {
+    const name = String(rt.name || 'Routine').trim().slice(0, 60);
+    const ids = (Array.isArray(rt.exercises) ? rt.exercises : []).map(idFor);
+    const t = S.templates.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (t) { t.exercises = ids; updated++; } else { S.templates.push({ id: uid(), name, exercises: ids }); added++; }
+  }
+  save();
+  return { added, updated };
+}
+async function shareFile(data, name, title) {
+  const file = new File([JSON.stringify(data, null, 1)], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title }); return true; }
+    catch (e) { if (e.name === 'AbortError') return false; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return true;
+}
 
 /* ---------- state ---------- */
 function defaults() {
@@ -303,6 +369,8 @@ function viewHome() {
   const sets = week.reduce((n, w) => n + allSets(w).length, 0);
   const vol = week.reduce((n, w) => n + volume(w), 0);
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  const lastT = sortedWorkouts().map((w) => S.templates.findIndex((t) => t.id === w.templateId)).find((i) => i >= 0);
+  const nextId = lastT === undefined ? null : S.templates[(lastT + 1) % S.templates.length].id;
   return `
   <div class="eyebrow">${esc(today)}</div>
   <h1 class="title" style="margin-top:4px">Ready to train?</h1>
@@ -318,7 +386,7 @@ function viewHome() {
       <div class="card tpl" style="padding:0">
         <button class="tpl" data-act="templateMenu" data-id="${t.id}" aria-label="Options for ${esc(t.name)}">
           <div class="info">
-            <div><span class="name">${esc(t.name)}</span><span class="when">${esc(templateLastDone(t))}</span></div>
+            <div><span class="name">${esc(t.name)}</span>${t.id === nextId ? '<span class="badge">Up next</span>' : ''}<span class="when">${esc(templateLastDone(t))}</span></div>
             <div class="list">${t.exercises.length ? esc(t.exercises.map((id) => exById(id).name).join(', ')) : 'No exercises yet'}</div>
           </div>
         </button>
@@ -357,7 +425,7 @@ function exerciseCard(e, i) {
     </div>
     <div class="sets-head"><div style="padding-left:8px">SET</div><div>PREVIOUS</div><div style="text-align:center">${u}</div><div style="text-align:center">REPS</div><div></div></div>
     ${e.sets.map((s, j) => {
-      const p = last[j] || (j > 0 ? { w: num(e.sets[j - 1].w) || '', r: num(e.sets[j - 1].r) || '', cur: true } : null);
+      const p = last[j] || (j > 0 ? { w: num(e.sets[j - 1].w) || '', r: num(e.sets[j - 1].r) || 10, cur: true } : { w: '', r: 10 });
       const prevTxt = last[j] ? shortSet(kind, last[j]) : '—';
       return `
       <div class="set ${s.done ? 'done' : ''}">
@@ -641,6 +709,12 @@ function viewSettings() {
   <div class="card list">
     <button class="lrow" data-act="manageExercises"><span style="font-weight:600">My custom exercises</span><span class="muted" style="display:flex;align-items:center;gap:4px">${custom}<span style="width:16px;height:16px;display:inline-flex">${svg(ICON.right, 2.5)}</span></span></button>
   </div>
+  <div class="label">Routines</div>
+  <div class="card list">
+    <button class="lrow" data-act="addPlan" style="font-weight:600;color:var(--accent)">Add the 4-day gym plan<span class="small muted" style="font-weight:500">Legs · Chest · Arms &amp; Back · Shoulders</span></button>
+    <button class="lrow" data-act="shareRoutines" style="font-weight:600">Share my routines</button>
+    <label class="lrow" style="font-weight:600;cursor:pointer">Import routines from a file<input type="file" accept="application/json,.json" data-in="importRoutines" hidden></label>
+  </div>
   ${installHtml()}
   <div class="label">Your data</div>
   <div class="card list">
@@ -707,17 +781,7 @@ function backupSheet(o) {
     </div></div></div>`;
 }
 async function doBackup() {
-  const data = JSON.stringify(S, null, 1);
-  const name = `workouts-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  const file = new File([data], name, { type: 'application/json' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Workout backup' }); return true; }
-    catch (e) { if (e.name === 'AbortError') return false; }
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  return true;
+  return shareFile(S, `workouts-backup-${new Date().toISOString().slice(0, 10)}.json`, 'Workout backup');
 }
 function markBackedUp() { S.backup.last = new Date().toISOString(); S.backup.prompted = S.backup.last; save(); }
 
@@ -993,6 +1057,20 @@ const H = {
       ]);
     } })));
   },
+  addPlan: () => {
+    const clash = GYM_PLAN.routines.filter((rt) => S.templates.some((t) => t.name.toLowerCase() === rt.name.toLowerCase())).length;
+    if (clash && !confirm('You already have the gym plan. Reset its 4 routines to the original exercises?')) return;
+    // drop the starter routines if they were never used, so "Up next" cycles Day 1 to 4
+    const starter = ['Push Day', 'Pull Day', 'Leg Day'];
+    S.templates = S.templates.filter((t) => !starter.includes(t.name) || S.workouts.some((w) => w.templateId === t.id));
+    const { added } = importRoutines(GYM_PLAN);
+    ui.tab = 'workout'; render(); document.getElementById('view').scrollTop = 0;
+    toast(added ? `Added ${added} routines` : 'Gym plan reset');
+  },
+  shareRoutines: async () => {
+    if (!S.templates.length) { toast('You have no routines to share yet'); return; }
+    if (await shareFile(exportRoutines(), 'workout-routines.json', 'Workout routines')) toast('Routines file ready');
+  },
   manageExercises: () => { ui.overlay = { type: 'custom' }; renderOverlay(); },
   delExercise: (el) => {
     const e = exById(el.dataset.id);
@@ -1083,6 +1161,18 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('change', (ev) => {
   const el = ev.target, k = el.dataset.in;
   if (k === 'liftEx') { ui.liftEx = el.value; render(); }
+  if (k === 'importRoutines' && el.files[0]) {
+    el.files[0].text().then((txt) => {
+      const d = JSON.parse(txt);
+      if (d && Array.isArray(d.workouts) && !d.routines) { toast('That is a full backup. Use Restore from a backup.'); return; }
+      if (!d || d.type !== 'workout-routines' || !Array.isArray(d.routines)) throw new Error('bad');
+      if (!confirm(`Add ${d.routines.length} routine${d.routines.length === 1 ? '' : 's'} from this file? Routines with the same name get replaced. Your workouts stay.`)) return;
+      const { added, updated } = importRoutines(d);
+      ui.tab = 'workout'; render();
+      toast([added && `Added ${added}`, updated && `updated ${updated}`].filter(Boolean).join(', ') + ' routine' + (added + updated === 1 ? '' : 's'));
+    }).catch(() => toast("That file isn't a routines file"));
+    el.value = '';
+  }
   if (k === 'restore' && el.files[0]) {
     el.files[0].text().then((txt) => {
       const d = JSON.parse(txt);
