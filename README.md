@@ -36,6 +36,8 @@ Change how any exercise is tracked from its **⋯** menu during a workout.
 | 3 · Arms & Back | Russian Twist (obliques) | Assisted Pull-up, Barbell Row, Lat Pulldown, Seated Cable Row, Barbell Curl, Tricep Pushdown |
 | 4 · Shoulders | Bicycle Crunch (obliques and lower abs) | Overhead Press, Upright Row, Cable Lateral Raise, Face Pull, Barbell Shrug, Skull Crusher |
 
+The same routines are in [`routines/4-day-gym-plan.json`](routines/4-day-gym-plan.json) if you'd rather import them as a file.
+
 **Share my routines** saves your routines to a file, and **Import routines from a file** adds them on another phone.
 
 ## License
