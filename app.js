@@ -105,8 +105,8 @@ const LIB = [
 const builtins = () => LIB.map(([name, group, equipment, m, kind]) => Object.assign({ id: slug(name), name, group, equipment, muscles: m.split(' '), builtin: true }, kind ? { kind } : {}));
 
 /* ---------- routine packs ---------- */
-// Daily: 1 mile run + walk to 20 min on the treadmill, abs, then ~35 min on one muscle group. 3x10 on every lift.
-const DAILY = ['Treadmill Run', 'Treadmill Walk', 'Crunch'];
+// Daily: 1 mile treadmill run (typed in), one ab exercise that changes each day, then ~35 min on one muscle group. 3x10 on every lift.
+const DAILY = ['Treadmill Run'];
 // Each day: ~35 min, 6 lifts. Compound moves that cover the most muscle first, most specific / least important last.
 const GYM_PLAN = {
   type: 'workout-routines', v: 1, name: '4-day gym plan',
