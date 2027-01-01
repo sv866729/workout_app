@@ -16,20 +16,20 @@
       ]
     },
     {
-      "name": "Day 2 · Chest",
+      "name": "Day 2 · Push",
       "exercises": [
         "Treadmill Run",
         "Cable Crunch",
         "Bench Press",
+        "Overhead Press",
         "Incline Bench Press",
-        "Assisted Dip",
         "Cable Fly",
-        "Low-to-High Cable Fly",
-        "Push-up"
+        "Cable Lateral Raise",
+        "Tricep Pushdown"
       ]
     },
     {
-      "name": "Day 3 · Arms & Back",
+      "name": "Day 3 · Pull",
       "exercises": [
         "Treadmill Run",
         "Russian Twist",
@@ -37,20 +37,34 @@
         "Barbell Row",
         "Lat Pulldown",
         "Seated Cable Row",
-        "Barbell Curl",
-        "Tricep Pushdown"
+        "Face Pull",
+        "Barbell Curl"
       ]
     },
     {
-      "name": "Day 4 · Shoulders",
+      "name": "Day 4 · Glutes & Hams",
       "exercises": [
         "Treadmill Run",
         "Bicycle Crunch",
-        "Overhead Press",
-        "Upright Row",
-        "Cable Lateral Raise",
-        "Face Pull",
-        "Barbell Shrug",
+        "Romanian Deadlift",
+        "Hip Thrust",
+        "Lunge",
+        "Leg Curl",
+        "Hip Abduction",
+        "Calf Raise"
+      ]
+    },
+    {
+      "name": "Day 5 · Arms + Ab Combo",
+      "exercises": [
+        "Treadmill Run",
+        "Crunch",
+        "Russian Twist",
+        "Hanging Leg Raise",
+        "Incline Bench Press",
+        "Assisted Chin-up",
+        "Assisted Dip",
+        "Barbell Curl",
         "Skull Crusher"
       ]
     }

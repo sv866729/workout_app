@@ -25,18 +25,19 @@ It's a plain web app (HTML, CSS and JavaScript, no build step), so GitHub Pages 
 
 Change how any exercise is tracked from its **⋯** menu during a workout.
 
-## The 4-day gym plan
+## The 5-day gym plan
 
-**Settings → Add the 4-day gym plan** adds four routines. Each one starts with a 1 mile treadmill run (type in your time), then one ab exercise that changes each day, then about 35 minutes of lifting, biggest moves first.
+The app starts with five routines, Day 1 to Day 5, that train every muscle twice a week. Each day starts with a 1 mile treadmill run (type in your time) and an ab exercise, then about 35 minutes of lifting at 3×10, biggest moves first. Day 5 is an ab combo day.
 
-| Day | Ab exercise | Lifts |
+| Day | Abs | Lifts |
 |---|---|---|
-| 1 · Legs | Hanging Leg Raise (lower abs) | Squat, Leg Press, Bulgarian Split Squat, Leg Extension, Hip Abduction, Calf Raise |
-| 2 · Chest | Cable Crunch (upper abs) | Bench Press, Incline Bench Press, Assisted Dip, Cable Fly, Low-to-High Cable Fly, Push-up |
-| 3 · Arms & Back | Russian Twist (obliques) | Assisted Pull-up, Barbell Row, Lat Pulldown, Seated Cable Row, Barbell Curl, Tricep Pushdown |
-| 4 · Shoulders | Bicycle Crunch (obliques and lower abs) | Overhead Press, Upright Row, Cable Lateral Raise, Face Pull, Barbell Shrug, Skull Crusher |
+| 1 · Legs | Hanging Leg Raise | Squat, Leg Press, Bulgarian Split Squat, Leg Extension, Hip Abduction, Calf Raise |
+| 2 · Push | Cable Crunch | Bench Press, Overhead Press, Incline Bench Press, Cable Fly, Cable Lateral Raise, Tricep Pushdown |
+| 3 · Pull | Russian Twist | Assisted Pull-up, Barbell Row, Lat Pulldown, Seated Cable Row, Face Pull, Barbell Curl |
+| 4 · Glutes & Hams | Bicycle Crunch | Romanian Deadlift, Hip Thrust, Lunge, Leg Curl, Hip Abduction, Calf Raise |
+| 5 · Arms + Ab Combo | Crunch, Russian Twist, Hanging Leg Raise | Incline Bench Press, Assisted Chin-up, Assisted Dip, Barbell Curl, Skull Crusher |
 
-The same routines are in [`routines/4-day-gym-plan.json`](routines/4-day-gym-plan.json) if you'd rather import them as a file.
+Phones that already have the app get these routines added automatically the next time it opens. Starter routines you never used are removed; anything you've logged stays. **Settings → Reset the 5-day gym plan** puts them back to the original exercises. They're also in [`routines/5-day-gym-plan.json`](routines/5-day-gym-plan.json) to import as a file.
 
 **Share my routines** saves your routines to a file, and **Import routines from a file** adds them on another phone.
 

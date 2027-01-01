@@ -105,18 +105,29 @@ const LIB = [
 const builtins = () => LIB.map(([name, group, equipment, m, kind]) => Object.assign({ id: slug(name), name, group, equipment, muscles: m.split(' '), builtin: true }, kind ? { kind } : {}));
 
 /* ---------- routine packs ---------- */
-// Daily: 1 mile treadmill run (typed in), one ab exercise that changes each day, then ~35 min on one muscle group. 3x10 on every lift.
-const DAILY = ['Treadmill Run'];
-// Each day: ~35 min, 6 lifts. Compound moves that cover the most muscle first, most specific / least important last.
+// 5-day plan: every muscle twice a week (Lower, Push, Pull, Lower, Upper).
+// Daily: 1 mile treadmill run (typed in) and one ab exercise; Day 5 is an ab combo day.
+// ~35 min of lifting at 3x10, compound moves first, least important last.
 const GYM_PLAN = {
-  type: 'workout-routines', v: 1, name: '4-day gym plan',
+  type: 'workout-routines', v: 1, name: '5-day gym plan',
   routines: [
-    { name: 'Day 1 · Legs', exercises: [...DAILY, 'Hanging Leg Raise', 'Squat', 'Leg Press', 'Bulgarian Split Squat', 'Leg Extension', 'Hip Abduction', 'Calf Raise'] },
-    { name: 'Day 2 · Chest', exercises: [...DAILY, 'Cable Crunch', 'Bench Press', 'Incline Bench Press', 'Assisted Dip', 'Cable Fly', 'Low-to-High Cable Fly', 'Push-up'] },
-    { name: 'Day 3 · Arms & Back', exercises: [...DAILY, 'Russian Twist', 'Assisted Pull-up', 'Barbell Row', 'Lat Pulldown', 'Seated Cable Row', 'Barbell Curl', 'Tricep Pushdown'] },
-    { name: 'Day 4 · Shoulders', exercises: [...DAILY, 'Bicycle Crunch', 'Overhead Press', 'Upright Row', 'Cable Lateral Raise', 'Face Pull', 'Barbell Shrug', 'Skull Crusher'] }
+    { name: 'Day 1 · Legs', exercises: ['Treadmill Run', 'Hanging Leg Raise', 'Squat', 'Leg Press', 'Bulgarian Split Squat', 'Leg Extension', 'Hip Abduction', 'Calf Raise'] },
+    { name: 'Day 2 · Push', exercises: ['Treadmill Run', 'Cable Crunch', 'Bench Press', 'Overhead Press', 'Incline Bench Press', 'Cable Fly', 'Cable Lateral Raise', 'Tricep Pushdown'] },
+    { name: 'Day 3 · Pull', exercises: ['Treadmill Run', 'Russian Twist', 'Assisted Pull-up', 'Barbell Row', 'Lat Pulldown', 'Seated Cable Row', 'Face Pull', 'Barbell Curl'] },
+    { name: 'Day 4 · Glutes & Hams', exercises: ['Treadmill Run', 'Bicycle Crunch', 'Romanian Deadlift', 'Hip Thrust', 'Lunge', 'Leg Curl', 'Hip Abduction', 'Calf Raise'] },
+    { name: 'Day 5 · Arms + Ab Combo', exercises: ['Treadmill Run', 'Crunch', 'Russian Twist', 'Hanging Leg Raise', 'Incline Bench Press', 'Assisted Chin-up', 'Assisted Dip', 'Barbell Curl', 'Skull Crusher'] }
   ]
 };
+const PLAN_VERSION = 1;
+// Adds the plan's routines (replacing same-named ones) at the top, and drops starter routines that were never used.
+function addPlanRoutines() {
+  const starter = ['Push Day', 'Pull Day', 'Leg Day'];
+  S.templates = S.templates.filter((t) => !starter.includes(t.name) || S.workouts.some((w) => w.templateId === t.id));
+  const res = importRoutines(GYM_PLAN, true);
+  const names = GYM_PLAN.routines.map((rt) => rt.name.toLowerCase());
+  S.templates.sort((a, b) => (names.indexOf(a.name.toLowerCase()) + 1 || 99) - (names.indexOf(b.name.toLowerCase()) + 1 || 99));
+  return res;
+}
 function exportRoutines() {
   const used = new Set(S.templates.flatMap((t) => t.exercises));
   return {
@@ -126,7 +137,7 @@ function exportRoutines() {
   };
 }
 // Adds routines from a pack. Exercises match by name; unknown ones are created from the pack's custom list.
-function importRoutines(pack) {
+function importRoutines(pack, noSave) {
   if (!pack || pack.type !== 'workout-routines' || !Array.isArray(pack.routines)) throw new Error('bad');
   const defs = Object.fromEntries((pack.custom || []).map((c) => [String(c.name).toLowerCase(), c]));
   const idFor = (name) => {
@@ -148,7 +159,7 @@ function importRoutines(pack) {
     const t = S.templates.find((x) => x.name.toLowerCase() === name.toLowerCase());
     if (t) { t.exercises = ids; updated++; } else { S.templates.push({ id: uid(), name, exercises: ids }); added++; }
   }
-  save();
+  if (!noSave) save();
   return { added, updated };
 }
 async function shareFile(data, name, title) {
@@ -165,16 +176,12 @@ async function shareFile(data, name, title) {
 
 /* ---------- state ---------- */
 function defaults() {
-  const t = (name, list) => ({ id: uid(), name, exercises: list.map(slug) });
   return {
     v: 1,
     settings: { theme: 'green', unit: 'lbs', defaultSets: 3 },
     exercises: builtins(),
-    templates: [
-      t('Push Day', ['Bench Press', 'Overhead Press', 'Incline Dumbbell Press', 'Tricep Pushdown']),
-      t('Pull Day', ['Deadlift', 'Pull-up', 'Barbell Row', 'Bicep Curl']),
-      t('Leg Day', ['Squat', 'Romanian Deadlift', 'Leg Press', 'Calf Raise'])
-    ],
+    templates: GYM_PLAN.routines.map((rt) => ({ id: uid(), name: rt.name, exercises: rt.exercises.map(slug) })),
+    plan: PLAN_VERSION,
     workouts: [],
     active: null,
     backup: { last: null, prompted: null }
@@ -198,6 +205,8 @@ function load() {
   }
 }
 let S = load();
+// one-time: give existing phones the 5-day plan
+if (S.plan !== PLAN_VERSION) { addPlanRoutines(); S.plan = PLAN_VERSION; try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
   catch (e) { toast('Could not save. Your phone may be out of space.'); }
@@ -458,7 +467,7 @@ function cardioCard(e, i, x, last) {
       <div class="set ${s.done ? 'done' : ''}">
         <div class="n">${e.sets.length > 1 ? j + 1 : ''}</div>
         <div class="prev">${p ? shortSet('cardio', p) : '—'}${pace(live) ? `<span class="pace">${paceText(live)}</span>` : ''}</div>
-        <input type="text" inputmode="decimal" enterkeyhint="next" aria-label="${esc(x.name)} distance in ${distUnit() === 'mi' ? 'miles' : 'kilometers'}" data-in="d" data-i="${i}" data-j="${j}" value="${esc(s.d)}" placeholder="${p && p.d ? esc(fmt(p.d)) : '0.0'}">
+        <input type="text" inputmode="decimal" enterkeyhint="next" aria-label="${esc(x.name)} distance in ${distUnit() === 'mi' ? 'miles' : 'kilometers'}" data-in="d" data-i="${i}" data-j="${j}" value="${esc(s.d)}" placeholder="${p && p.d ? esc(fmt(p.d)) : /run/i.test(x.name) ? '1' : '0.0'}">
         <input type="text" inputmode="decimal" enterkeyhint="done" aria-label="${esc(x.name)} time, minutes and seconds" data-in="t" data-i="${i}" data-j="${j}" value="${esc(s.t)}" placeholder="${p && p.t ? esc(fmtTime(p.t)) : 'mm:ss'}">
         <button class="check" data-act="toggleSet" data-i="${i}" data-j="${j}" aria-pressed="${s.done}" aria-label="${esc(x.name)} done">${svg(ICON.check, 3)}</button>
       </div>`;
@@ -711,7 +720,7 @@ function viewSettings() {
   </div>
   <div class="label">Routines</div>
   <div class="card list">
-    <button class="lrow" data-act="addPlan" style="font-weight:600;color:var(--accent)">Add the 4-day gym plan<span class="small muted" style="font-weight:500">Legs · Chest · Arms &amp; Back · Shoulders</span></button>
+    <button class="lrow" data-act="addPlan" style="font-weight:600;color:var(--accent)">Reset the 5-day gym plan<span class="small muted" style="font-weight:500">Day 1 to 5, with your mile run and abs</span></button>
     <button class="lrow" data-act="shareRoutines" style="font-weight:600">Share my routines</button>
     <label class="lrow" style="font-weight:600;cursor:pointer">Import routines from a file<input type="file" accept="application/json,.json" data-in="importRoutines" hidden></label>
   </div>
@@ -991,7 +1000,8 @@ const H = {
     if (!s.done && isCardioSet(s)) {
       const row = el.closest('.set');
       const dIn = row.querySelector('[data-in="d"]'), tIn = row.querySelector('[data-in="t"]');
-      if (String(s.d).trim() === '' && String(s.t).trim() === '' && /\d/.test(dIn.placeholder) && dIn.placeholder !== '0.0') { s.d = dIn.placeholder.replace(/,/g, ''); if (/:/.test(tIn.placeholder)) s.t = tIn.placeholder; }
+      if (String(s.d).trim() === '' && /\d/.test(dIn.placeholder) && dIn.placeholder !== '0.0') s.d = dIn.placeholder.replace(/,/g, '');
+      if (String(s.t).trim() === '' && /:/.test(tIn.placeholder)) s.t = tIn.placeholder;
       if (String(s.t).trim() !== '' && !parseTime(s.t)) { tIn.focus(); toast('Enter time like 25:30'); return; }
       if (!(num(s.d) > 0) && !parseTime(s.t)) { dIn.focus(); toast('Enter your distance or time first'); return; }
       if (parseTime(s.t)) s.t = fmtTime(parseTime(s.t));
@@ -1059,11 +1069,8 @@ const H = {
   },
   addPlan: () => {
     const clash = GYM_PLAN.routines.filter((rt) => S.templates.some((t) => t.name.toLowerCase() === rt.name.toLowerCase())).length;
-    if (clash && !confirm('You already have the gym plan. Reset its 4 routines to the original exercises?')) return;
-    // drop the starter routines if they were never used, so "Up next" cycles Day 1 to 4
-    const starter = ['Push Day', 'Pull Day', 'Leg Day'];
-    S.templates = S.templates.filter((t) => !starter.includes(t.name) || S.workouts.some((w) => w.templateId === t.id));
-    const { added } = importRoutines(GYM_PLAN);
+    if (clash && !confirm('You already have the gym plan. Reset its 5 routines to the original exercises?')) return;
+    const { added } = addPlanRoutines(); save();
     ui.tab = 'workout'; render(); document.getElementById('view').scrollTop = 0;
     toast(added ? `Added ${added} routines` : 'Gym plan reset');
   },
